@@ -106,7 +106,7 @@ struct AddTaskView: View {
     @State private var title = ""
     @State private var note = ""
     @State private var saving = false
-    @State private var error: String?
+    @State private var formError: String?
 
     var body: some View {
         NavigationStack {
@@ -115,7 +115,7 @@ struct AddTaskView: View {
                     TextField("例如：英语听力 30 分钟", text: $title)
                     TextField("备注（选填）", text: $note, axis: .vertical)
                 }
-                if let error { Text(error).foregroundStyle(.red) }
+                if let formError { Text(formError).foregroundStyle(.red) }
             }
             .navigationTitle("新建任务")
             .navigationBarTitleDisplayMode(.inline)
@@ -134,7 +134,9 @@ struct AddTaskView: View {
         do {
             try await session.addTask(title: title.trimmingCharacters(in: .whitespaces), note: note)
             dismiss()
-        } catch { error = error.localizedDescription }
+        } catch let failure {
+            formError = failure.localizedDescription
+        }
     }
 }
 
@@ -145,7 +147,7 @@ struct ProofSheet: View {
     @State private var photoItem: PhotosPickerItem?
     @State private var image: UIImage?
     @State private var saving = false
-    @State private var error: String?
+    @State private var formError: String?
 
     var body: some View {
         NavigationStack {
@@ -173,7 +175,7 @@ struct ProofSheet: View {
                         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 18))
                     }
                 }
-                if let error { Text(error).font(.footnote).foregroundStyle(.red) }
+                if let formError { Text(formError).font(.footnote).foregroundStyle(.red) }
                 Button {
                     Task { await markDone() }
                 } label: {
@@ -189,8 +191,12 @@ struct ProofSheet: View {
                 if task.isCompleted() {
                     Button("取消今日打卡", role: .destructive) {
                         Task {
-                            do { try await session.undoCompletion(task); dismiss() }
-                            catch { self.error = error.localizedDescription }
+                            do {
+                                try await session.undoCompletion(task)
+                                dismiss()
+                            } catch let failure {
+                                formError = failure.localizedDescription
+                            }
                         }
                     }
                 }
@@ -216,6 +222,8 @@ struct ProofSheet: View {
         do {
             try await session.completeTask(task, image: image)
             dismiss()
-        } catch { error = error.localizedDescription }
+        } catch let failure {
+            formError = failure.localizedDescription
+        }
     }
 }
