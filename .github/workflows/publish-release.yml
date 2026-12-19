@@ -1,0 +1,37 @@
+name: Publish unsigned IPA release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built IPA artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: DAYLOG-unsigned-IPA
+          run-id: 50424307835
+          github-token: ${{ github.token }}
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.0 DAYLOG-unsigned.ipa \
+            --repo "${{ github.repository }}" \
+            --target 2861f6bbfe4cad2cbf352cbb94e6b4b5df94750e \
+            --title "DAYLOG 0.1.0" \
+            --notes "$(cat <<'EOF'
+          未签名 iOS IPA，由 GitHub Actions（macos-15）编译。
+
+          - 来源：[Build #3](https://github.com/jiayubo163-ops/DAYLOG-iOS/actions/runs/50424307835)
+          - 提交：`2861f6bb`
+          - 不能直接安装到普通 iPhone，需要另外签名
+          - 未包含 Firebase 的 GoogleService-Info.plist
+          EOF
+          )"
